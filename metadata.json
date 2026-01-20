@@ -1,0 +1,7 @@
+{
+  "name": "KIFARU_CORE - Orchestrator",
+  "description": "Institutional and financial management orchestrator for the 'Sangre y Honor' cinematic project. High-stakes executive governance and financing tracking.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
