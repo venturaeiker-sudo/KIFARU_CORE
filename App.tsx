@@ -254,8 +254,15 @@ const App: React.FC = () => {
   const [view, setView] = useState<View>('dashboard');
 
   // Real-time Firestore sync
-  const [leadsData, loadingLeads] = useCollectionData(collection(db, 'leads'));
-  const leads = (leadsData as Lead[]) || INITIAL_LEADS;
+  const [leadsData, loadingLeads, errorLeads] = useCollectionData(collection(db, 'leads'));
+  const leads = useMemo(() => {
+    if (loadingLeads || !leadsData) return INITIAL_LEADS;
+    if (errorLeads) {
+      console.error("Firestore Error:", errorLeads);
+      return INITIAL_LEADS;
+    }
+    return (leadsData as Lead[]).filter(l => l && l.id);
+  }, [leadsData, loadingLeads, errorLeads]);
 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -306,8 +313,18 @@ const App: React.FC = () => {
     addNotification('Ajustes Globales', 'Parámetros del proyecto actualizados por comando vocal.', 'info');
   };
 
-  const currentLeads = useMemo(() => leads.filter(l => l.nextActionDate === selectedDate).filter(l => l.name.toLowerCase().includes(agendaSearch.toLowerCase())).sort((a, b) => (a.isCompleted === b.isCompleted ? 0 : a.isCompleted ? 1 : -1)), [leads, selectedDate, agendaSearch]);
-  const totalCapital = useMemo(() => leads.reduce((a, c) => a + (c.value || 0), 0), [leads]);
+  const currentLeads = useMemo(() => {
+    if (!Array.isArray(leads)) return [];
+    return leads
+      .filter(l => l && l.nextActionDate === selectedDate)
+      .filter(l => l.name && l.name.toLowerCase().includes(agendaSearch.toLowerCase()))
+      .sort((a, b) => (a.isCompleted === b.isCompleted ? 0 : a.isCompleted ? 1 : -1));
+  }, [leads, selectedDate, agendaSearch]);
+
+  const totalCapital = useMemo(() => {
+    if (!Array.isArray(leads)) return 0;
+    return leads.reduce((a, c) => a + (Number(c.value) || 0), 0);
+  }, [leads]);
 
   if (!activeAgent) {
     return (
